@@ -319,7 +319,17 @@ function startWave() {
       x = 1 + Math.random() * (currentMap.grid[0].length - 2);
       y = 1 + Math.random() * (currentMap.grid.length - 2);
     } while (isWall(x, y) || Math.hypot(x - player.x, y - player.y) < 5);
-    enemies.push({ x, y, health: 100 + wave * 8, speed: .45 + wave * .025, hit: 0, angle: 0 });
+    const skin = SKINS[Math.floor(Math.random() * SKINS.length)];
+    enemies.push({
+      x,
+      y,
+      health: 100 + wave * 8,
+      speed: .45 + wave * .025,
+      hit: 0,
+      angle: 0,
+      skinId: skin.id,
+      scale: .92 + Math.random() * .16
+    });
   }
   spawnSkinLoot();
   waveEl.textContent = `${currentMap.name.toUpperCase()} // WAVE ${wave}`;
@@ -964,7 +974,7 @@ function drawSprites() {
 
     const distance = Math.hypot(dx, dy);
     const screenX = (angle / fov + .5) * w;
-    const size = h / Math.max(.35, distance) * .48;
+    const size = h / Math.max(.35, distance) * .48 * (enemy.scale || 1);
     const column = Math.floor(screenX / w * zBuffer.length);
     if (column >= 0 && column < zBuffer.length && distance > zBuffer[column] + .15) continue;
 
@@ -977,11 +987,14 @@ function drawSprites() {
     ctx.ellipse(0, size * .42, size * .34, size * .09, 0, 0, Math.PI*2);
     ctx.fill();
 
-    const spriteColor = enemy.kind === "player" ? (enemy.body || enemy.color) : (enemy.color || "#ff416c");
+    const characterSkin = SKINS.find((skin) => skin.id === enemy.skinId);
+    const spriteColor = characterSkin?.body || (enemy.kind === "player" ? (enemy.body || enemy.color) : (enemy.color || "#ff416c"));
+    const spriteTrim = characterSkin?.trim || "#91a4b0";
+    const spriteAccent = characterSkin?.accent || currentMap.theme.accent;
     const armor = ctx.createLinearGradient(-size*.2, 0, size*.2, 0);
     armor.addColorStop(0, "#111821");
     armor.addColorStop(.22, spriteColor);
-    armor.addColorStop(.48, enemy.hit ? "#ffffff" : colorWithAlpha(spriteColor, .72));
+    armor.addColorStop(.48, enemy.hit ? "#ffffff" : colorWithAlpha(spriteTrim, .72));
     armor.addColorStop(.76, spriteColor);
     armor.addColorStop(1, "#10151d");
 
@@ -1026,9 +1039,70 @@ function drawSprites() {
     ctx.closePath();
     ctx.fill();
 
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = "#18232e";
+      ctx.beginPath();
+      ctx.moveTo(side * size*.1, size*.17);
+      ctx.lineTo(side * size*.035, size*.19);
+      ctx.lineTo(side * size*.045, size*.31);
+      ctx.lineTo(side * size*.11, size*.32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = colorWithAlpha(spriteColor, .74);
+      ctx.beginPath();
+      ctx.moveTo(side * size*.105, size*.205);
+      ctx.lineTo(side * size*.04, size*.215);
+      ctx.lineTo(side * size*.05, size*.285);
+      ctx.lineTo(side * size*.11, size*.29);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = colorWithAlpha(spriteTrim, .86);
+      ctx.lineWidth = Math.max(1, size*.009);
+      ctx.stroke();
+      ctx.fillStyle = "#101820";
+      ctx.beginPath();
+      ctx.ellipse(side * size*.075, size*.325, size*.044, size*.034, 0, 0, Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle = colorWithAlpha(spriteTrim, .75);
+      ctx.stroke();
+      ctx.fillStyle = "#0a1118";
+      ctx.beginPath();
+      ctx.moveTo(side * size*.035, size*.35);
+      ctx.lineTo(side * size*.12, size*.35);
+      ctx.lineTo(side * size*.16, size*.405);
+      ctx.lineTo(side * size*.13, size*.43);
+      ctx.lineTo(side * size*.025, size*.425);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.22)";
+      ctx.fillRect(side * size*.035, size*.39, size*.075, size*.009);
+    }
+
+    ctx.fillStyle = "#101923";
+    ctx.beginPath();
+    ctx.moveTo(-size*.1, -size*.2);
+    ctx.lineTo(-size*.145, -size*.16);
+    ctx.lineTo(-size*.135, size*.045);
+    ctx.lineTo(-size*.1, size*.075);
+    ctx.lineTo(size*.1, size*.075);
+    ctx.lineTo(size*.135, size*.045);
+    ctx.lineTo(size*.145, -size*.16);
+    ctx.lineTo(size*.1, -size*.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(220,240,250,.24)";
+    ctx.lineWidth = Math.max(1, size*.008);
+    ctx.stroke();
+    ctx.fillStyle = colorWithAlpha(spriteTrim, .62);
+    ctx.fillRect(-size*.135, -.02*size, size*.035, size*.09);
+    ctx.fillRect(size*.1, -.02*size, size*.035, size*.09);
+    ctx.fillStyle = "#0c141c";
+    ctx.fillRect(-size*.095, -size*.17, size*.19, size*.035);
+
     const armShade = ctx.createLinearGradient(-size*.24, 0, size*.24, 0);
     armShade.addColorStop(0, "#121821");
-    armShade.addColorStop(.5, spriteColor);
+    armShade.addColorStop(.45, spriteColor);
+    armShade.addColorStop(.62, spriteTrim);
     armShade.addColorStop(1, "#151b23");
     ctx.fillStyle = armShade;
     for (const side of [-1, 1]) {
@@ -1041,6 +1115,31 @@ function drawSprites() {
       ctx.lineTo(side * size*.15, -size*.08);
       ctx.closePath();
       ctx.fill();
+    }
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = colorWithAlpha(spriteColor, .9);
+      ctx.beginPath();
+      ctx.moveTo(side * size*.14, -size*.215);
+      ctx.lineTo(side * size*.205, -size*.225);
+      ctx.lineTo(side * size*.245, -size*.17);
+      ctx.lineTo(side * size*.23, -size*.095);
+      ctx.lineTo(side * size*.17, -size*.075);
+      ctx.lineTo(side * size*.135, -size*.13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = colorWithAlpha(spriteTrim, .9);
+      ctx.lineWidth = Math.max(1, size*.01);
+      ctx.stroke();
+      ctx.fillStyle = colorWithAlpha(spriteAccent, .8);
+      ctx.beginPath();
+      ctx.arc(side * size*.19, -size*.155, size*.018, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = "#141d27";
+      ctx.beginPath();
+      ctx.ellipse(side * size*.185, -size*.015, size*.04, size*.052, side*.12, 0, Math.PI*2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(220,240,250,.32)";
+      ctx.stroke();
     }
 
     ctx.fillStyle = armor;
@@ -1059,7 +1158,7 @@ function drawSprites() {
     ctx.lineWidth = Math.max(1, size * .009);
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(9,15,22,.86)";
+    ctx.fillStyle = colorWithAlpha(spriteTrim, .72);
     ctx.beginPath();
     ctx.moveTo(-size*.09, -size*.19);
     ctx.lineTo(size*.09, -size*.19);
@@ -1068,18 +1167,29 @@ function drawSprites() {
     ctx.lineTo(-size*.075, size*.055);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = colorWithAlpha(spriteColor, .9);
-    ctx.lineWidth = Math.max(1, size*.012);
+    ctx.strokeStyle = colorWithAlpha(spriteTrim, .94);
+    ctx.lineWidth = Math.max(1, size*.014);
     ctx.beginPath();
     ctx.moveTo(-size*.055, -size*.16);
     ctx.lineTo(-size*.055, size*.015);
     ctx.moveTo(size*.055, -size*.16);
     ctx.lineTo(size*.055, size*.015);
+    ctx.moveTo(-size*.07, -size*.045);
+    ctx.lineTo(size*.07, -size*.045);
     ctx.stroke();
-    ctx.fillStyle = spriteColor;
-    ctx.fillRect(-size*.035, -size*.135, size*.07, size*.055);
+    ctx.fillStyle = "rgba(8,15,22,.78)";
+    ctx.beginPath();
+    ctx.moveTo(-size*.052, -size*.12);
+    ctx.lineTo(size*.052, -size*.12);
+    ctx.lineTo(size*.045, size*.025);
+    ctx.lineTo(0, size*.055);
+    ctx.lineTo(-size*.045, size*.025);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = colorWithAlpha(spriteAccent, .9);
+    ctx.fillRect(-size*.035, -size*.105, size*.07, size*.024);
     ctx.fillStyle = "rgba(255,255,255,.5)";
-    ctx.fillRect(-size*.025, -size*.125, size*.05, size*.008);
+    ctx.fillRect(-size*.025, -size*.1, size*.05, size*.005);
 
     ctx.strokeStyle = colorWithAlpha(spriteColor, .58);
     ctx.lineWidth = Math.max(1, size * .008);
@@ -1100,30 +1210,61 @@ function drawSprites() {
     ctx.fillRect(-size*.15, -size*.18, size*.025, size*.035);
     ctx.fillRect(size*.125, -size*.18, size*.025, size*.035);
 
+    ctx.fillStyle = "#151e28";
+    ctx.fillRect(-size*.095, size*.115, size*.19, size*.04);
+    ctx.fillStyle = colorWithAlpha(spriteTrim, .92);
+    ctx.fillRect(-size*.031, size*.116, size*.062, size*.038);
+    ctx.fillStyle = colorWithAlpha(spriteAccent, .92);
+    ctx.fillRect(-size*.009, size*.126, size*.018, size*.016);
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = "#17212b";
+      ctx.fillRect(side * size*.102, size*.12, size*.052, size*.065);
+      ctx.fillStyle = colorWithAlpha(spriteColor, .82);
+      ctx.fillRect(side * size*.102, size*.12, size*.052, size*.022);
+      ctx.fillStyle = "rgba(255,255,255,.3)";
+      ctx.fillRect(side * size*.102, size*.12, size*.052, size*.004);
+    }
+
     ctx.fillStyle = "#101820";
     ctx.beginPath();
     ctx.ellipse(0, -size*.32, size*.09, size*.095, 0, 0, Math.PI*2);
     ctx.fill();
-    ctx.fillStyle = "#283440";
+    const helmet = ctx.createLinearGradient(-size*.1, -size*.4, size*.08, -size*.23);
+    helmet.addColorStop(0, "#d4dde0");
+    helmet.addColorStop(.18, spriteTrim);
+    helmet.addColorStop(.52, "#5e707b");
+    helmet.addColorStop(1, "#1a2731");
+    ctx.fillStyle = helmet;
     ctx.beginPath();
-    ctx.ellipse(0, -size*.32, size*.09, size*.095, 0, Math.PI, Math.PI*2);
+    ctx.moveTo(-size*.095, -size*.31);
+    ctx.quadraticCurveTo(-size*.11, -size*.39, -size*.045, -size*.405);
+    ctx.quadraticCurveTo(size*.04, -size*.42, size*.095, -size*.35);
+    ctx.lineTo(size*.085, -size*.28);
+    ctx.lineTo(size*.055, -size*.25);
+    ctx.lineTo(-size*.065, -size*.25);
+    ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = "rgba(235,246,250,.58)";
+    ctx.lineWidth = Math.max(1, size*.008);
+    ctx.stroke();
     ctx.fillStyle = "rgba(255,255,255,.34)";
     ctx.beginPath();
-    ctx.ellipse(-size*.025, -size*.37, size*.037, size*.012, -.18, Math.PI, Math.PI*2);
+    ctx.ellipse(-size*.025, -size*.386, size*.04, size*.009, -.18, Math.PI, Math.PI*2);
     ctx.fill();
     ctx.fillStyle = "#080d13";
-    ctx.fillRect(-size*.075, -size*.34, size*.15, size*.078);
-    ctx.fillStyle = "#596b78";
-    ctx.fillRect(-size*.06, -size*.326, size*.12, size*.05);
-    ctx.shadowColor = currentMap.theme.accent;
+    ctx.fillRect(-size*.078, -size*.335, size*.156, size*.065);
+    ctx.fillStyle = "#263944";
+    ctx.fillRect(-size*.065, -size*.327, size*.13, size*.047);
+    ctx.shadowColor = spriteAccent;
     ctx.shadowBlur = size * .035;
-    ctx.fillStyle = colorWithAlpha(currentMap.theme.accent, .85);
-    ctx.fillRect(-size*.047, -size*.31, size*.094, size*.012);
+    ctx.fillStyle = colorWithAlpha(spriteAccent, .95);
+    ctx.fillRect(-size*.05, -size*.309, size*.1, size*.016);
     ctx.shadowBlur = 0;
     ctx.fillStyle = "rgba(210,240,255,.75)";
-    ctx.fillRect(-size*.045, -size*.295, size*.035, size*.006);
-    ctx.fillRect(size*.01, -size*.295, size*.035, size*.006);
+    ctx.fillRect(-size*.043, -size*.289, size*.032, size*.005);
+    ctx.fillRect(size*.011, -size*.289, size*.032, size*.005);
+    ctx.fillStyle = "#121b24";
+    ctx.fillRect(-size*.07, -size*.258, size*.14, size*.016);
     ctx.fillStyle = "rgba(0,0,0,.28)";
     ctx.fillRect(-size*.075, size*.17, size*.15, size*.018);
 
