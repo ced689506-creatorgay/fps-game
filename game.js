@@ -20,6 +20,9 @@ const weaponRack = document.getElementById("weaponRack");
 const primaryWeaponEl = document.getElementById("primaryWeapon");
 const secondaryWeaponEl = document.getElementById("secondaryWeapon");
 const skinSelect = document.getElementById("skinSelect");
+const skinSwatch = document.getElementById("skinSwatch");
+const skinNameEl = document.getElementById("skinName");
+const skinCountEl = document.getElementById("skinCount");
 const mapSelect = document.getElementById("mapSelect");
 const { maps: MAPS, weapons: WEAPONS, skins: SKINS, defaultLoadout } = window.GAME_DATA;
 
@@ -31,6 +34,8 @@ const zBuffer = [];
 let currentMap = MAPS[0];
 let wallTexture = null;
 let enemies = [];
+let skinLoot = null;
+let unlockedSkins;
 let bullets = [];
 let particles = [];
 let running = false;
@@ -57,10 +62,61 @@ function addOptions(select, items, selectedId) {
   select.value = selectedId;
 }
 
+function loadUnlockedSkins() {
+  const defaultUnlocked = new Set(["volt-blue"]);
+  try {
+    const saved = JSON.parse(localStorage.getItem("neon-strike-unlocked-skins") || "[]");
+    if (Array.isArray(saved)) {
+      for (const id of saved) {
+        if (SKINS.some((skin) => skin.id === id)) defaultUnlocked.add(id);
+      }
+    }
+  } catch (error) {
+    console.warn("Could not load saved skin unlocks:", error);
+  }
+  return defaultUnlocked;
+}
+
+function populateSkinOptions(selectedId = skinSelect.value) {
+  const availableSkins = SKINS.filter((skin) => unlockedSkins.has(skin.id));
+  skinSelect.replaceChildren();
+  for (const skin of availableSkins) {
+    const option = document.createElement("option");
+    option.value = skin.id;
+    option.textContent = skin.name;
+    skinSelect.append(option);
+  }
+  skinSelect.value = unlockedSkins.has(selectedId) ? selectedId : availableSkins[0].id;
+}
+
+function saveUnlockedSkins() {
+  try {
+    localStorage.setItem("neon-strike-unlocked-skins", JSON.stringify([...unlockedSkins]));
+    return true;
+  } catch (error) {
+    console.warn("Could not save skin unlocks:", error);
+    return false;
+  }
+}
+
+unlockedSkins = loadUnlockedSkins();
 addOptions(primaryWeaponEl, WEAPONS, defaultLoadout[0]);
 addOptions(secondaryWeaponEl, WEAPONS, defaultLoadout[1]);
-addOptions(skinSelect, SKINS, "volt-blue");
+populateSkinOptions("volt-blue");
 addOptions(mapSelect, MAPS, MAPS[0].id);
+
+function updateSkinPreview(id) {
+  const skin = SKINS.find((item) => item.id === id) || SKINS[0];
+  document.documentElement.style.setProperty("--skin-body", skin.body);
+  document.documentElement.style.setProperty("--skin-trim", skin.trim);
+  document.documentElement.style.setProperty("--skin-accent", skin.accent);
+  skinSwatch.style.backgroundColor = skin.body;
+  skinNameEl.textContent = skin.name;
+  skinCountEl.textContent = `SKINS ${unlockedSkins.size} / ${SKINS.length}`;
+}
+
+skinSelect.addEventListener("change", () => updateSkinPreview(skinSelect.value));
+updateSkinPreview(skinSelect.value);
 
 function chooseMap(id) {
   currentMap = MAPS.find((mapInfo) => mapInfo.id === id) || MAPS[0];
@@ -177,6 +233,34 @@ function showMessage(text, duration = 1.2) {
   messageTimer = duration;
 }
 
+function spawnSkinLoot() {
+  const lockedSkins = SKINS.filter((skin) => !unlockedSkins.has(skin.id));
+  if (!lockedSkins.length) {
+    skinLoot = null;
+    return;
+  }
+
+  const safeTiles = [];
+  for (let y = 1; y < currentMap.grid.length - 1; y++) {
+    for (let x = 1; x < currentMap.grid[y].length - 1; x++) {
+      if (currentMap.grid[y][x] !== "0") continue;
+      const px = x + .5;
+      const py = y + .5;
+      if (Math.hypot(px - player.x, py - player.y) < 4) continue;
+      if (enemies.some((enemy) => Math.hypot(px - enemy.x, py - enemy.y) < 2)) continue;
+      safeTiles.push({ x: px, y: py });
+    }
+  }
+  if (!safeTiles.length) {
+    skinLoot = null;
+    return;
+  }
+
+  const tile = safeTiles[Math.floor(Math.random() * safeTiles.length)];
+  const skin = lockedSkins[Math.floor(Math.random() * lockedSkins.length)];
+  skinLoot = { ...tile, skinId: skin.id, bob: Math.random() * Math.PI * 2 };
+}
+
 function startWave() {
   if (gameMode !== "solo") return;
   enemies = [];
@@ -189,8 +273,9 @@ function startWave() {
     } while (isWall(x, y) || Math.hypot(x - player.x, y - player.y) < 5);
     enemies.push({ x, y, health: 100 + wave * 8, speed: .45 + wave * .025, hit: 0, angle: 0 });
   }
+  spawnSkinLoot();
   waveEl.textContent = `${currentMap.name.toUpperCase()} // WAVE ${wave}`;
-  showMessage(`WAVE ${wave} // ${count} HOSTILES`, 2);
+  showMessage(skinLoot ? `WAVE ${wave} // SKIN DROP SIGNAL DETECTED` : `WAVE ${wave} // ${count} HOSTILES`, 2);
 }
 
 function resetGame(mode = "solo") {
@@ -209,6 +294,7 @@ function resetGame(mode = "solo") {
   });
   wave = 1;
   gameMode = mode;
+  skinLoot = null;
   particles = [];
   bullets = [];
   updateHud();
@@ -326,6 +412,7 @@ function connectMultiplayer(create, room = "") {
       mapSelect.value = selectedMap.id;
       const ownPlayer = data.players.find((p) => p.id === network.playerId);
       if (ownPlayer?.skinId) skinSelect.value = ownPlayer.skinId;
+      updateSkinPreview(skinSelect.value);
       connectionStatus.textContent = "";
       hostButton.disabled = false;
       joinButton.disabled = false;
@@ -541,6 +628,35 @@ function movePlayer(dt) {
   if (!isWall(player.x + dx, player.y)) player.x += dx;
   if (!isWall(player.x, player.y + dy)) player.y += dy;
   bob += dt * 9 * sprint;
+}
+
+function updateSkinLoot(dt) {
+  if (!running || gameMode !== "solo" || !skinLoot) return;
+  skinLoot.bob += dt * 2.4;
+  if (Math.hypot(skinLoot.x - player.x, skinLoot.y - player.y) > .72) return;
+
+  const skin = SKINS.find((item) => item.id === skinLoot.skinId);
+  if (!skin) {
+    skinLoot = null;
+    return;
+  }
+  unlockedSkins.add(skin.id);
+  const saved = saveUnlockedSkins();
+  populateSkinOptions(skin.id);
+  player.skinId = skin.id;
+  updateSkinPreview(skin.id);
+  for (let i = 0; i < 18; i++) {
+    particles.push({
+      x: skinLoot.x,
+      y: skinLoot.y,
+      life: 1,
+      vx: (Math.random() - .5) * 2,
+      vy: (Math.random() - .5) * 2,
+      color: skin.accent
+    });
+  }
+  skinLoot = null;
+  showMessage(saved ? `${skin.name.toUpperCase()} UNLOCKED // EQUIPPED` : `${skin.name.toUpperCase()} UNLOCKED // SAVE FAILED`, 2.4);
 }
 
 function updateEnemies(dt) {
@@ -924,9 +1040,89 @@ function drawSprites() {
     ctx.restore();
   }
 
+  if (skinLoot) {
+    const dx = skinLoot.x - player.x;
+    const dy = skinLoot.y - player.y;
+    let angle = Math.atan2(dy, dx) - player.angle;
+    angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+    const distance = Math.hypot(dx, dy);
+    if (Math.abs(angle) < fov * .62) {
+      const screenX = (angle / fov + .5) * w;
+      const size = h / Math.max(.4, distance) * .28;
+      const column = Math.floor(screenX / w * zBuffer.length);
+      if (column < 0 || column >= zBuffer.length || distance <= zBuffer[column] + .1) {
+        const skin = SKINS.find((item) => item.id === skinLoot.skinId) || SKINS[0];
+        const float = Math.sin(skinLoot.bob) * size * .055;
+        const baseY = horizon + size * .25 - float;
+        ctx.save();
+        ctx.translate(screenX, baseY);
+
+        const halo = ctx.createRadialGradient(0, 0, size*.04, 0, 0, size*.62);
+        halo.addColorStop(0, colorWithAlpha(skin.accent, .3));
+        halo.addColorStop(1, colorWithAlpha(skin.accent, 0));
+        ctx.fillStyle = halo;
+        ctx.fillRect(-size*.7, -size*.8, size*1.4, size);
+
+        ctx.fillStyle = "rgba(0,0,0,.52)";
+        ctx.beginPath();
+        ctx.ellipse(0, size*.04, size*.42, size*.12, 0, 0, Math.PI*2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(0, -size*.56);
+        ctx.rotate(skinLoot.bob * .35);
+        ctx.strokeStyle = colorWithAlpha(skin.accent, .82);
+        ctx.lineWidth = Math.max(1, size*.025);
+        ctx.shadowColor = skin.accent;
+        ctx.shadowBlur = size*.16;
+        ctx.beginPath();
+        ctx.arc(0, 0, size*.29, 0, Math.PI*2);
+        ctx.stroke();
+        ctx.fillStyle = colorWithAlpha(skin.accent, .2);
+        ctx.beginPath();
+        ctx.arc(0, 0, size*.2, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+
+        const crate = ctx.createLinearGradient(-size*.32, -size*.48, size*.32, -size*.05);
+        crate.addColorStop(0, skin.trim);
+        crate.addColorStop(.24, skin.body);
+        crate.addColorStop(.72, skin.body);
+        crate.addColorStop(1, "#101820");
+        ctx.fillStyle = crate;
+        ctx.shadowColor = skin.accent;
+        ctx.shadowBlur = size*.12;
+        ctx.beginPath();
+        ctx.moveTo(-size*.34, -size*.43);
+        ctx.lineTo(-size*.22, -size*.56);
+        ctx.lineTo(size*.22, -size*.56);
+        ctx.lineTo(size*.34, -size*.43);
+        ctx.lineTo(size*.3, -size*.08);
+        ctx.lineTo(-size*.3, -size*.08);
+        ctx.closePath();
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = colorWithAlpha(skin.trim, .95);
+        ctx.lineWidth = Math.max(1, size*.018);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(5,10,16,.82)";
+        ctx.fillRect(-size*.2, -size*.42, size*.4, size*.23);
+        ctx.fillStyle = skin.accent;
+        ctx.shadowColor = skin.accent;
+        ctx.shadowBlur = size*.1;
+        ctx.fillRect(-size*.13, -size*.36, size*.26, size*.035);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "rgba(255,255,255,.82)";
+        ctx.font = `900 ${Math.max(9, size*.1)}px Arial`;
+        ctx.textAlign = "center";
+        ctx.fillText("SKIN DROP", 0, -size*.64);
+        ctx.restore();
+      }
+    }
+  }
+
   ctx.save();
-  ctx.fillStyle = "#ffd166";
-  ctx.shadowColor = "#ffd166";
   ctx.shadowBlur = 8;
   for (const p of particles) {
     const dx = p.x - player.x;
@@ -937,6 +1133,8 @@ function drawSprites() {
     const dist = Math.hypot(dx, dy);
     const x = (angle/fov+.5)*w;
     const y = horizon;
+    ctx.fillStyle = p.color || "#ffd166";
+    ctx.shadowColor = p.color || "#ffd166";
     ctx.globalAlpha = p.life;
     ctx.beginPath();
     ctx.arc(x, y, Math.max(2, h/dist*.018), 0, Math.PI*2);
@@ -1067,6 +1265,7 @@ function loop(time) {
   if (running) {
     movePlayer(dt);
     updateEnemies(dt);
+    updateSkinLoot(dt);
     if (gameMode === "multi" && network.socket?.readyState === WebSocket.OPEN) {
       networkSendTimer += dt;
       if (networkSendTimer >= .05) {

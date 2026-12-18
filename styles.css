@@ -347,6 +347,31 @@ h1 span {
   letter-spacing: .3px;
 }
 .loadout select:focus { outline: 1px solid var(--cyan); box-shadow: 0 0 16px color-mix(in srgb, var(--cyan), transparent 86%); }
+.skin-preview {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  color: #dce8ee;
+  font: 700 10px Arial, sans-serif;
+}
+.skin-preview > span {
+  width: 35px;
+  height: 18px;
+  border: 1px solid rgba(255,255,255,.55);
+  background:
+    linear-gradient(135deg, transparent 40%, rgba(255,255,255,.7) 41% 48%, transparent 49%),
+    linear-gradient(90deg, var(--skin-body), var(--skin-trim), var(--skin-body));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--skin-accent), transparent 70%);
+  clip-path: polygon(0 20%, 72% 20%, 100% 0, 94% 80%, 46% 80%, 40% 100%, 15% 100%, 20% 65%, 0 65%);
+}
+.skin-preview small {
+  margin-left: auto;
+  color: #778792;
+  font-size: 8px;
+  letter-spacing: 1.4px;
+}
 
 .actions {
   display: grid;
