@@ -18,12 +18,18 @@
       <div id="leaderboard" class="leaderboard"></div>
 
       <div id="crosshair"><span></span><span></span></div>
+      <div id="hitMarker" class="hit-marker" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+      </div>
       <div id="damage"></div>
 
       <div class="bottom-bar">
         <div class="stat health">
           <span class="label">HEALTH</span>
           <strong id="health">100</strong>
+          <div class="health-track" aria-label="Health remaining">
+            <span id="healthFill"></span>
+          </div>
         </div>
         <div id="weaponRack" class="weapon-rack"></div>
         <div class="stat ammo">

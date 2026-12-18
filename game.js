@@ -8,6 +8,8 @@ const roomInput = document.getElementById("roomInput");
 const connectionStatus = document.getElementById("connectionStatus");
 const leaderboard = document.getElementById("leaderboard");
 const healthEl = document.getElementById("health");
+const healthFill = document.getElementById("healthFill");
+const hitMarkerEl = document.getElementById("hitMarker");
 const ammoEl = document.getElementById("ammo");
 const reserveEl = document.getElementById("reserve");
 const waveEl = document.getElementById("wave");
@@ -38,6 +40,8 @@ let bob = 0;
 let muzzle = 0;
 let keys = {};
 let messageTimer = 0;
+let hitMarkerTimer = 0;
+let cameraShake = 0;
 let gameMode = "solo";
 let networkSendTimer = 0;
 let fireHeld = false;
@@ -218,7 +222,12 @@ function resetGame(mode = "solo") {
 }
 
 function updateHud() {
-  healthEl.textContent = Math.max(0, Math.ceil(player.health));
+  const health = Math.max(0, Math.ceil(player.health));
+  healthEl.textContent = health;
+  healthFill.style.width = `${health}%`;
+  healthFill.style.background = health <= 30
+    ? "linear-gradient(90deg, #ff416c, #ff8c72)"
+    : "linear-gradient(90deg, var(--cyan), #b6ffff)";
   const weapon = weaponConfig();
   const ammo = activeLoadout();
   ammoEl.textContent = ammo?.ammo ?? weapon.clip;
@@ -476,6 +485,7 @@ function shoot() {
   player.lastShot = now;
   ammo.ammo--;
   muzzle = 1;
+  cameraShake = Math.max(cameraShake, .7);
   updateHud();
   if (gameMode === "multi" && network.socket?.readyState === WebSocket.OPEN) {
     network.socket.send(JSON.stringify({ type: "shoot", weaponId: weapon.id }));
@@ -500,6 +510,8 @@ function shoot() {
     }
 
     if (target) {
+      hitMarkerTimer = .14;
+      hitMarkerEl.classList.add("confirmed");
       target.health -= weapon.damage;
       target.hit = 1;
       if (target.health <= 0) {
@@ -628,6 +640,11 @@ function drawWorld() {
   const h = canvas.height;
   const horizon = h * .5 + Math.sin(bob) * 3;
   const theme = currentMap.theme;
+  if (cameraShake > 0) {
+    ctx.save();
+    const shake = cameraShake * devicePixelRatio;
+    ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  }
 
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, theme.sky[0]);
@@ -728,9 +745,10 @@ function drawWorld() {
 
   const vignette = ctx.createRadialGradient(w/2, h/2, h*.18, w/2, h/2, h*.78);
   vignette.addColorStop(0, "rgba(0,0,0,0)");
-  vignette.addColorStop(1, "rgba(0,0,0,.62)");
+  vignette.addColorStop(1, "rgba(0,0,0,.48)");
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, w, h);
+  if (cameraShake > 0) ctx.restore();
 }
 
 function drawSprites() {
@@ -1062,6 +1080,11 @@ function loop(time) {
     messageTimer -= dt;
     if (messageTimer <= 0) messageEl.classList.remove("show");
   }
+  if (hitMarkerTimer > 0) {
+    hitMarkerTimer -= dt;
+    if (hitMarkerTimer <= 0) hitMarkerEl.classList.remove("confirmed");
+  }
+  cameraShake = Math.max(0, cameraShake - dt * 3.5);
   drawWorld();
   requestAnimationFrame(loop);
 }
