@@ -179,6 +179,54 @@ function createWallTexture(theme) {
   }
   textureContext.fillStyle = "rgba(0,0,0,.16)";
   for (let y = 154; y < 208; y += 7) textureContext.fillRect(32, y, 64, 2);
+
+  const panel = textureContext.createLinearGradient(28, 52, 102, 96);
+  panel.addColorStop(0, "rgba(255,255,255,.12)");
+  panel.addColorStop(.14, "rgba(255,255,255,.025)");
+  panel.addColorStop(1, "rgba(0,0,0,.25)");
+  textureContext.fillStyle = panel;
+  textureContext.fillRect(28, 52, 72, 44);
+  textureContext.strokeStyle = "rgba(255,255,255,.12)";
+  textureContext.lineWidth = 1;
+  textureContext.strokeRect(27.5, 51.5, 73, 45);
+
+  textureContext.fillStyle = "rgba(0,0,0,.25)";
+  textureContext.fillRect(30, 114, 68, 7);
+  for (let x = 33; x < 97; x += 8) {
+    textureContext.fillStyle = "rgba(255,255,255,.13)";
+    textureContext.fillRect(x, 115, 3, 5);
+  }
+  textureContext.fillStyle = colorWithAlpha(theme.accent, .2);
+  textureContext.fillRect(30, 132, 68, 2);
+
+  textureContext.save();
+  textureContext.beginPath();
+  textureContext.rect(32, 164, 64, 36);
+  textureContext.clip();
+  textureContext.fillStyle = "rgba(255,190,75,.22)";
+  for (let x = 28; x < 110; x += 18) {
+    textureContext.beginPath();
+    textureContext.moveTo(x, 164);
+    textureContext.lineTo(x + 7, 164);
+    textureContext.lineTo(x - 11, 200);
+    textureContext.lineTo(x - 18, 200);
+    textureContext.closePath();
+    textureContext.fill();
+  }
+  textureContext.restore();
+
+  textureContext.strokeStyle = "rgba(255,255,255,.11)";
+  textureContext.lineWidth = 1;
+  textureContext.beginPath();
+  textureContext.moveTo(15, 34);
+  textureContext.lineTo(22, 34);
+  textureContext.moveTo(106, 34);
+  textureContext.lineTo(113, 34);
+  textureContext.moveTo(15, 220);
+  textureContext.lineTo(22, 220);
+  textureContext.moveTo(106, 220);
+  textureContext.lineTo(113, 220);
+  textureContext.stroke();
   return texture;
 }
 
@@ -215,7 +263,7 @@ function activeLoadout() {
 function resize() {
   canvas.width = innerWidth * devicePixelRatio;
   canvas.height = innerHeight * devicePixelRatio;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
 }
 addEventListener("resize", resize);
 resize();
@@ -791,6 +839,14 @@ function drawWorld() {
   ceilingLight.addColorStop(1, colorWithAlpha(theme.accent, 0));
   ctx.fillStyle = ceilingLight;
   ctx.fillRect(w*.38, horizon*.93, w*.24, Math.max(2, h*.005));
+  ctx.fillStyle = colorWithAlpha(theme.accent, .12);
+  for (const offset of [-.3, .3]) {
+    const center = w * (.5 + offset);
+    const fixtureWidth = w * .012;
+    const fixtureHeight = Math.max(2, h * .003);
+    ctx.fillRect(center - fixtureWidth / 2, horizon * .71, fixtureWidth, fixtureHeight);
+    ctx.fillRect(center - fixtureWidth, horizon * .71 + fixtureHeight, fixtureWidth * 2, 1);
+  }
   ctx.restore();
 
   const floor = ctx.createLinearGradient(0, horizon, 0, h);
@@ -820,10 +876,23 @@ function drawWorld() {
 
   const floorGlow = ctx.createRadialGradient(w / 2, h * 1.03, 0, w / 2, h * 1.03, h * .72);
   floorGlow.addColorStop(0, colorWithAlpha(theme.accent, .17));
-  floorGlow.addColorStop(.38, colorWithAlpha(theme.accent, .07));
+  floorGlow.addColorStop(.38, colorWithAlpha(theme.accent, .09));
   floorGlow.addColorStop(1, colorWithAlpha(theme.accent, 0));
   ctx.fillStyle = floorGlow;
   ctx.fillRect(0, horizon, w, h - horizon);
+
+  const floorReflection = ctx.createLinearGradient(0, horizon, 0, h);
+  floorReflection.addColorStop(0, colorWithAlpha(theme.accent, 0));
+  floorReflection.addColorStop(.55, colorWithAlpha(theme.accent, .035));
+  floorReflection.addColorStop(1, colorWithAlpha(theme.accent, 0));
+  ctx.fillStyle = floorReflection;
+  ctx.beginPath();
+  ctx.moveTo(w * .47, horizon);
+  ctx.lineTo(w * .53, horizon);
+  ctx.lineTo(w * .78, h);
+  ctx.lineTo(w * .22, h);
+  ctx.closePath();
+  ctx.fill();
 
   const haze = ctx.createLinearGradient(0, horizon - h * .09, 0, horizon + h * .13);
   haze.addColorStop(0, "rgba(0,0,0,0)");
@@ -847,9 +916,14 @@ function drawWorld() {
     const top = horizon - wallHeight / 2;
     const textureX = Math.min(wallTexture.width - 1, Math.floor(ray.wallU * wallTexture.width));
     ctx.drawImage(wallTexture, textureX, 0, 1, wallTexture.height, i * columnWidth, top, columnWidth + 1, wallHeight);
-    const shade = Math.min(.82, .18 + distance * .038 + ray.side * .13);
+    const shade = Math.min(.68, .14 + distance * .026 + ray.side * .12);
     ctx.fillStyle = `rgba(2,5,9,${shade})`;
     ctx.fillRect(i * columnWidth, top, columnWidth + 1, wallHeight);
+    const fog = Math.min(.32, Math.max(0, (distance - 5) * .014));
+    if (fog > 0) {
+      ctx.fillStyle = colorWithAlpha(theme.sky[1], fog);
+      ctx.fillRect(i * columnWidth, top, columnWidth + 1, wallHeight);
+    }
     if (ray.side === 1) {
       ctx.fillStyle = "rgba(0,0,0,.13)";
       ctx.fillRect(i * columnWidth, top, columnWidth + 1, wallHeight);
@@ -981,6 +1055,9 @@ function drawSprites() {
     ctx.lineTo(size*.13, -size*.23);
     ctx.closePath();
     ctx.fill();
+    ctx.strokeStyle = colorWithAlpha(spriteColor, .66);
+    ctx.lineWidth = Math.max(1, size * .009);
+    ctx.stroke();
 
     ctx.fillStyle = "rgba(9,15,22,.86)";
     ctx.beginPath();
@@ -1004,6 +1081,25 @@ function drawSprites() {
     ctx.fillStyle = "rgba(255,255,255,.5)";
     ctx.fillRect(-size*.025, -size*.125, size*.05, size*.008);
 
+    ctx.strokeStyle = colorWithAlpha(spriteColor, .58);
+    ctx.lineWidth = Math.max(1, size * .008);
+    ctx.beginPath();
+    ctx.moveTo(-size*.12, -size*.14);
+    ctx.lineTo(-size*.08, size*.04);
+    ctx.moveTo(size*.12, -size*.14);
+    ctx.lineTo(size*.08, size*.04);
+    ctx.moveTo(-size*.07, size*.08);
+    ctx.lineTo(size*.07, size*.08);
+    ctx.stroke();
+    ctx.fillStyle = colorWithAlpha(spriteColor, .28);
+    ctx.beginPath();
+    ctx.ellipse(-size*.13, -size*.17, size*.055, size*.08, -.3, 0, Math.PI*2);
+    ctx.ellipse(size*.13, -size*.17, size*.055, size*.08, .3, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.42)";
+    ctx.fillRect(-size*.15, -size*.18, size*.025, size*.035);
+    ctx.fillRect(size*.125, -size*.18, size*.025, size*.035);
+
     ctx.fillStyle = "#101820";
     ctx.beginPath();
     ctx.ellipse(0, -size*.32, size*.09, size*.095, 0, 0, Math.PI*2);
@@ -1020,8 +1116,11 @@ function drawSprites() {
     ctx.fillRect(-size*.075, -size*.34, size*.15, size*.078);
     ctx.fillStyle = "#596b78";
     ctx.fillRect(-size*.06, -size*.326, size*.12, size*.05);
+    ctx.shadowColor = currentMap.theme.accent;
+    ctx.shadowBlur = size * .035;
     ctx.fillStyle = colorWithAlpha(currentMap.theme.accent, .85);
     ctx.fillRect(-size*.047, -size*.31, size*.094, size*.012);
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "rgba(210,240,255,.75)";
     ctx.fillRect(-size*.045, -size*.295, size*.035, size*.006);
     ctx.fillRect(size*.01, -size*.295, size*.035, size*.006);
@@ -1176,11 +1275,28 @@ function drawGun() {
   ctx.lineTo(w*.28, 0);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#b98c72";
+  const glove = ctx.createLinearGradient(0, -h*.24, 0, -h*.15);
+  glove.addColorStop(0, "#84939b");
+  glove.addColorStop(.42, "#4b5962");
+  glove.addColorStop(1, "#1c252d");
+  ctx.fillStyle = glove;
   ctx.beginPath();
   ctx.ellipse(-w*.075, -h*.2, w*.025, h*.038, -.25, 0, Math.PI*2);
   ctx.ellipse(w*.075, -h*.2, w*.025, h*.038, .25, 0, Math.PI*2);
   ctx.fill();
+  ctx.strokeStyle = "rgba(220,242,250,.3)";
+  ctx.lineWidth = Math.max(1, w*.0015);
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(side * w*.075, -h*.2, w*.025, h*.038, side * -.25, 0, Math.PI*2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(side * w*.061, -h*.197);
+    ctx.quadraticCurveTo(side * w*.075, -h*.19, side * w*.089, -h*.197);
+    ctx.moveTo(side * w*.063, -h*.207);
+    ctx.quadraticCurveTo(side * w*.075, -h*.2, side * w*.087, -h*.207);
+    ctx.stroke();
+  }
 
   const metal = ctx.createLinearGradient(-w*.07, -h*.2, w*.07, -h*.2);
   metal.addColorStop(0, skin.body);
@@ -1197,6 +1313,9 @@ function drawGun() {
   ctx.lineTo(w*.09, -h*.13);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = colorWithAlpha(skin.trim, .72);
+  ctx.lineWidth = Math.max(1, w*.0012);
+  ctx.stroke();
 
   ctx.fillStyle = "#080c10";
   const barrelSpacing = w * .024;
@@ -1209,6 +1328,9 @@ function drawGun() {
     ctx.fillRect(offset - w*.01, -h*(.28 + barrelLength), w*.02, h*.012);
     ctx.fillStyle = "#58636b";
     ctx.fillRect(offset - w*.007, -h*(.36 + barrelLength*.25), w*.014, h*.04);
+    ctx.strokeStyle = "rgba(255,255,255,.35)";
+    ctx.lineWidth = Math.max(1, w*.001);
+    ctx.strokeRect(offset - w*.007, -h*(.36 + barrelLength*.25), w*.014, h*.04);
   }
   ctx.fillStyle = skin.trim;
   ctx.fillRect(-w*.025, -h*.30, w*.05, h*.018);
@@ -1234,6 +1356,12 @@ function drawGun() {
   ctx.fillRect(-w*.004, -h*.26, w*.008, h*.035);
   ctx.fillStyle = "rgba(255,255,255,.55)";
   ctx.fillRect(-w*.032, -h*.292, w*.064, h*.003);
+  ctx.fillStyle = "#252e34";
+  ctx.fillRect(-w*.07, -h*.145, w*.14, h*.018);
+  ctx.fillStyle = "rgba(255,255,255,.2)";
+  for (let x = -2; x <= 2; x++) {
+    ctx.fillRect(x * w*.018 - w*.004, -h*.142, w*.008, h*.009);
+  }
   ctx.shadowBlur = 0;
 
   if (muzzle > 0.15) {
