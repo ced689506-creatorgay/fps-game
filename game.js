@@ -27,6 +27,7 @@ const player = {
 };
 const zBuffer = [];
 let currentMap = MAPS[0];
+let wallTexture = null;
 let enemies = [];
 let bullets = [];
 let particles = [];
@@ -60,7 +61,65 @@ addOptions(mapSelect, MAPS, MAPS[0].id);
 function chooseMap(id) {
   currentMap = MAPS.find((mapInfo) => mapInfo.id === id) || MAPS[0];
   document.documentElement.style.setProperty("--cyan", currentMap.theme.accent);
+  wallTexture = createWallTexture(currentMap.theme);
   return currentMap;
+}
+
+function createWallTexture(theme) {
+  const texture = document.createElement("canvas");
+  texture.width = 128;
+  texture.height = 256;
+  const textureContext = texture.getContext("2d");
+  const [red, green, blue] = theme.wall;
+  const base = `rgb(${Math.round(red * 72)}, ${Math.round(green * 72)}, ${Math.round(blue * 72)})`;
+  const bright = `rgb(${Math.round(red * 112)}, ${Math.round(green * 112)}, ${Math.round(blue * 112)})`;
+  const shade = `rgb(${Math.round(red * 34)}, ${Math.round(green * 34)}, ${Math.round(blue * 34)})`;
+  const metal = textureContext.createLinearGradient(0, 0, texture.width, 0);
+  metal.addColorStop(0, shade);
+  metal.addColorStop(.08, base);
+  metal.addColorStop(.5, bright);
+  metal.addColorStop(.92, base);
+  metal.addColorStop(1, shade);
+  textureContext.fillStyle = metal;
+  textureContext.fillRect(0, 0, texture.width, texture.height);
+
+  textureContext.fillStyle = "rgba(0,0,0,.24)";
+  textureContext.fillRect(0, 8, texture.width, 5);
+  textureContext.fillRect(0, texture.height - 13, texture.width, 5);
+  textureContext.fillRect(7, 0, 3, texture.height);
+  textureContext.fillRect(texture.width - 10, 0, 3, texture.height);
+  textureContext.fillStyle = "rgba(255,255,255,.09)";
+  textureContext.fillRect(11, 14, 2, texture.height - 28);
+  textureContext.fillRect(texture.width - 14, 14, 2, texture.height - 28);
+
+  for (const y of [26, 128, 230]) {
+    textureContext.fillStyle = "rgba(0,0,0,.26)";
+    textureContext.fillRect(14, y, texture.width - 28, 3);
+    textureContext.fillStyle = "rgba(255,255,255,.1)";
+    textureContext.fillRect(14, y + 3, texture.width - 28, 2);
+  }
+
+  textureContext.fillStyle = colorWithAlpha(theme.accent, .62);
+  textureContext.shadowColor = theme.accent;
+  textureContext.shadowBlur = 12;
+  textureContext.fillRect(18, 52, 4, 44);
+  textureContext.shadowBlur = 0;
+  textureContext.fillStyle = "rgba(5,8,12,.55)";
+  textureContext.fillRect(26, 52, 74, 44);
+  textureContext.fillStyle = colorWithAlpha(theme.accent, .28);
+  textureContext.fillRect(31, 57, 64, 3);
+  textureContext.fillRect(31, 87, 42, 2);
+  textureContext.fillStyle = "rgba(255,255,255,.12)";
+  for (const x of [18, 106]) {
+    for (const y of [18, 108, 146, 218]) {
+      textureContext.beginPath();
+      textureContext.arc(x, y, 2, 0, Math.PI * 2);
+      textureContext.fill();
+    }
+  }
+  textureContext.fillStyle = "rgba(0,0,0,.16)";
+  for (let y = 154; y < 208; y += 7) textureContext.fillRect(32, y, 64, 2);
+  return texture;
 }
 
 function colorWithAlpha(hex, alpha) {
@@ -72,6 +131,7 @@ function colorWithAlpha(hex, alpha) {
 }
 
 mapSelect.addEventListener("change", () => chooseMap(mapSelect.value));
+chooseMap(MAPS[0].id);
 primaryWeaponEl.addEventListener("change", () => {
   if (primaryWeaponEl.value === secondaryWeaponEl.value) {
     secondaryWeaponEl.value = WEAPONS.find((weapon) => weapon.id !== primaryWeaponEl.value).id;
@@ -529,17 +589,38 @@ function endGame() {
 }
 
 function castRay(angle) {
-  let distance = 0;
-  const step = .025;
-  const dx = Math.cos(angle);
-  const dy = Math.sin(angle);
-  while (distance < 20) {
-    const x = player.x + dx * distance;
-    const y = player.y + dy * distance;
-    if (isWall(x, y)) break;
-    distance += step;
+  const rayDirX = Math.cos(angle);
+  const rayDirY = Math.sin(angle);
+  let mapX = Math.floor(player.x);
+  let mapY = Math.floor(player.y);
+  const deltaDistX = Math.abs(1 / (rayDirX || 1e-12));
+  const deltaDistY = Math.abs(1 / (rayDirY || 1e-12));
+  const stepX = rayDirX < 0 ? -1 : 1;
+  const stepY = rayDirY < 0 ? -1 : 1;
+  let sideDistX = (rayDirX < 0 ? player.x - mapX : mapX + 1 - player.x) * deltaDistX;
+  let sideDistY = (rayDirY < 0 ? player.y - mapY : mapY + 1 - player.y) * deltaDistY;
+  let side = 0;
+  const grid = currentMap.grid;
+
+  for (let step = 0; step < 128; step++) {
+    if (sideDistX < sideDistY) {
+      sideDistX += deltaDistX;
+      mapX += stepX;
+      side = 0;
+    } else {
+      sideDistY += deltaDistY;
+      mapY += stepY;
+      side = 1;
+    }
+    if (mapY < 0 || mapY >= grid.length || mapX < 0 || mapX >= grid[0].length || grid[mapY][mapX] !== "0") {
+      const distance = Math.max(.001, side === 0 ? sideDistX - deltaDistX : sideDistY - deltaDistY);
+      const wallHit = side === 0 ? player.y + distance * rayDirY : player.x + distance * rayDirX;
+      let wallU = wallHit - Math.floor(wallHit);
+      if ((side === 0 && rayDirX > 0) || (side === 1 && rayDirY < 0)) wallU = 1 - wallU;
+      return { distance, side, wallU };
+    }
   }
-  return distance;
+  return { distance: 20, side: 0, wallU: 0 };
 }
 
 function drawWorld() {
@@ -606,39 +687,26 @@ function drawWorld() {
 
   zBuffer.length = 0;
   const fov = Math.PI / 3;
-  const columns = Math.ceil(w / 2);
+  const columns = Math.ceil(w / Math.max(1, devicePixelRatio));
+  const columnWidth = w / columns;
   for (let i = 0; i < columns; i++) {
     const screenRatio = i / columns;
     const rayAngle = player.angle - fov / 2 + screenRatio * fov;
-    let distance = castRay(rayAngle);
-    distance *= Math.cos(rayAngle - player.angle);
+    const ray = castRay(rayAngle);
+    const distance = ray.distance * Math.cos(rayAngle - player.angle);
     zBuffer[i] = distance;
 
     const wallHeight = Math.min(h * 2, h / Math.max(.001, distance) * .75);
     const top = horizon - wallHeight / 2;
-    const shade = Math.max(28, 155 - distance * 11);
-    const hitX = player.x + Math.cos(rayAngle) * distance;
-    const hitY = player.y + Math.sin(rayAngle) * distance;
-    const edge = (Math.abs(hitX - Math.round(hitX)) < .035 || Math.abs(hitY - Math.round(hitY)) < .035);
-    const panelU = Math.abs(hitX - Math.floor(hitX) - .5) < .035 || Math.abs(hitY - Math.floor(hitY) - .5) < .035;
-    const tint = panelU ? 1.22 : 1;
-    const [red, green, blue] = theme.wall;
-    ctx.fillStyle = edge
-      ? `rgb(${shade*red*1.12}, ${shade*green*1.12}, ${shade*blue*1.12})`
-      : `rgb(${shade*red*tint}, ${shade*green*tint}, ${shade*blue*tint})`;
-    ctx.fillRect(i * 2, top, 2, wallHeight);
-
-    ctx.globalAlpha = Math.min(.25, .08 + 1 / distance * .04);
-    ctx.fillStyle = "#05080c";
-    for (const seam of [.18, .5, .82]) {
-      ctx.fillRect(i * 2, top + wallHeight * seam, 2, Math.max(1, wallHeight * .006));
+    const textureX = Math.min(wallTexture.width - 1, Math.floor(ray.wallU * wallTexture.width));
+    ctx.drawImage(wallTexture, textureX, 0, 1, wallTexture.height, i * columnWidth, top, columnWidth + 1, wallHeight);
+    const shade = Math.min(.82, .18 + distance * .038 + ray.side * .13);
+    ctx.fillStyle = `rgba(2,5,9,${shade})`;
+    ctx.fillRect(i * columnWidth, top, columnWidth + 1, wallHeight);
+    if (ray.side === 1) {
+      ctx.fillStyle = "rgba(0,0,0,.13)";
+      ctx.fillRect(i * columnWidth, top, columnWidth + 1, wallHeight);
     }
-    if (panelU && distance < 8) {
-      ctx.globalAlpha = Math.max(0, .35 - distance * .035);
-      ctx.fillStyle = theme.accent;
-      ctx.fillRect(i * 2, top + wallHeight * .28, 2, Math.max(2, wallHeight * .025));
-    }
-    ctx.globalAlpha = 1;
   }
 
   drawSprites();
@@ -675,7 +743,7 @@ function drawSprites() {
     const distance = Math.hypot(dx, dy);
     const screenX = (angle / fov + .5) * w;
     const size = h / Math.max(.35, distance) * .48;
-    const column = Math.floor(screenX / 2);
+    const column = Math.floor(screenX / w * zBuffer.length);
     if (column >= 0 && column < zBuffer.length && distance > zBuffer[column] + .15) continue;
 
     ctx.save();
@@ -752,6 +820,35 @@ function drawGun() {
   ctx.save();
   ctx.translate(w/2 + sway, h + kick);
 
+  const sleeve = ctx.createLinearGradient(-w*.26, -h*.12, w*.26, -h*.12);
+  sleeve.addColorStop(0, "#111923");
+  sleeve.addColorStop(.5, "#303b47");
+  sleeve.addColorStop(1, "#111923");
+  ctx.fillStyle = sleeve;
+  ctx.beginPath();
+  ctx.moveTo(-w*.24, -h*.12);
+  ctx.lineTo(-w*.15, -h*.25);
+  ctx.lineTo(-w*.095, -h*.28);
+  ctx.lineTo(-w*.045, -h*.15);
+  ctx.lineTo(-w*.065, 0);
+  ctx.lineTo(-w*.28, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(w*.24, -h*.12);
+  ctx.lineTo(w*.15, -h*.25);
+  ctx.lineTo(w*.095, -h*.28);
+  ctx.lineTo(w*.045, -h*.15);
+  ctx.lineTo(w*.065, 0);
+  ctx.lineTo(w*.28, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#b98c72";
+  ctx.beginPath();
+  ctx.ellipse(-w*.075, -h*.2, w*.025, h*.038, -.25, 0, Math.PI*2);
+  ctx.ellipse(w*.075, -h*.2, w*.025, h*.038, .25, 0, Math.PI*2);
+  ctx.fill();
+
   const metal = ctx.createLinearGradient(-w*.07, -h*.2, w*.07, -h*.2);
   metal.addColorStop(0, skin.body);
   metal.addColorStop(.35, skin.trim);
@@ -802,6 +899,8 @@ function drawGun() {
   ctx.shadowColor = skin.accent;
   ctx.shadowBlur = 8;
   ctx.fillRect(-w*.004, -h*.26, w*.008, h*.035);
+  ctx.fillStyle = "rgba(255,255,255,.55)";
+  ctx.fillRect(-w*.032, -h*.292, w*.064, h*.003);
   ctx.shadowBlur = 0;
 
   if (muzzle > 0.15) {
