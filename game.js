@@ -1298,88 +1298,160 @@ function drawGun() {
     ctx.stroke();
   }
 
-  const metal = ctx.createLinearGradient(-w*.07, -h*.2, w*.07, -h*.2);
-  metal.addColorStop(0, skin.body);
-  metal.addColorStop(.35, skin.trim);
-  metal.addColorStop(.55, skin.body);
-  metal.addColorStop(1, "#090d11");
-  ctx.fillStyle = metal;
+  const shell = ctx.createLinearGradient(-w*.1, 0, w*.1, 0);
+  shell.addColorStop(0, "#20394b");
+  shell.addColorStop(.2, skin.body);
+  shell.addColorStop(.48, skin.trim);
+  shell.addColorStop(.62, skin.body);
+  shell.addColorStop(1, "#142434");
+  ctx.fillStyle = shell;
   ctx.beginPath();
-  ctx.moveTo(-w*.09, -h*.13);
-  ctx.lineTo(-w*.056, -h*.25);
-  ctx.lineTo(-w*.032, -h*.285);
-  ctx.lineTo(w*.042, -h*.285);
-  ctx.lineTo(w*.06, -h*.24);
-  ctx.lineTo(w*.09, -h*.13);
+  ctx.moveTo(-w*.095, -h*.15);
+  ctx.lineTo(-w*.082, -h*.28);
+  ctx.lineTo(-w*.058, -h*.315);
+  ctx.lineTo(w*.057, -h*.315);
+  ctx.lineTo(w*.084, -h*.27);
+  ctx.lineTo(w*.103, -h*.16);
+  ctx.lineTo(w*.07, -h*.115);
+  ctx.lineTo(-w*.07, -h*.115);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = colorWithAlpha(skin.trim, .72);
-  ctx.lineWidth = Math.max(1, w*.0012);
+  ctx.strokeStyle = colorWithAlpha(skin.trim, .88);
+  ctx.lineWidth = Math.max(2, w*.002);
+  ctx.stroke();
+  ctx.fillStyle = colorWithAlpha(skin.accent, .12);
+  ctx.beginPath();
+  ctx.moveTo(-w*.066, -h*.26);
+  ctx.lineTo(-w*.045, -h*.292);
+  ctx.lineTo(-w*.008, -h*.292);
+  ctx.lineTo(-w*.013, -h*.18);
+  ctx.lineTo(-w*.055, -h*.18);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#182532";
+  ctx.beginPath();
+  ctx.moveTo(-w*.047, -h*.16);
+  ctx.lineTo(-w*.035, -h*.07);
+  ctx.lineTo(-w*.022, -h*.045);
+  ctx.lineTo(w*.03, -h*.045);
+  ctx.lineTo(w*.037, -h*.075);
+  ctx.lineTo(w*.05, -h*.16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = colorWithAlpha(skin.trim, .76);
   ctx.stroke();
 
-  ctx.fillStyle = "#080c10";
-  const barrelSpacing = w * .024;
-  const barrelLength = weapon.range > 15 ? .17 : .12;
-  for (let barrel = 0; barrel < weapon.barrels; barrel++) {
-    const offset = (barrel - (weapon.barrels - 1) / 2) * barrelSpacing;
-    ctx.fillStyle = "#080c10";
-    ctx.fillRect(offset - w*.008, -h*(.27 + barrelLength), w*.016, h*barrelLength);
-    ctx.fillStyle = skin.trim;
-    ctx.fillRect(offset - w*.01, -h*(.28 + barrelLength), w*.02, h*.012);
-    ctx.fillStyle = "#58636b";
-    ctx.fillRect(offset - w*.007, -h*(.36 + barrelLength*.25), w*.014, h*.04);
-    ctx.strokeStyle = "rgba(255,255,255,.35)";
-    ctx.lineWidth = Math.max(1, w*.001);
-    ctx.strokeRect(offset - w*.007, -h*(.36 + barrelLength*.25), w*.014, h*.04);
-  }
-  ctx.fillStyle = skin.trim;
-  ctx.fillRect(-w*.025, -h*.30, w*.05, h*.018);
-  ctx.fillStyle = "#151b21";
-  ctx.fillRect(-w*.018, -h*.27, w*.036, h*.13);
-  ctx.fillStyle = "#77848b";
-  ctx.fillRect(-w*.009, -h*.26, w*.004, h*.08);
-  ctx.fillRect(w*.006, -h*.26, w*.004, h*.08);
-
-  ctx.fillStyle = "#202830";
+  const gripPanel = ctx.createLinearGradient(-w*.035, 0, w*.035, 0);
+  gripPanel.addColorStop(0, "#15202a");
+  gripPanel.addColorStop(.5, skin.trim);
+  gripPanel.addColorStop(1, "#19232d");
+  ctx.fillStyle = gripPanel;
   ctx.beginPath();
-  ctx.moveTo(-w*.023, -h*.17);
-  ctx.lineTo(-w*.019, -h*.08);
-  ctx.lineTo(w*.02, -h*.08);
-  ctx.lineTo(w*.024, -h*.17);
+  ctx.moveTo(-w*.027, -h*.147);
+  ctx.lineTo(-w*.02, -h*.072);
+  ctx.lineTo(w*.02, -h*.072);
+  ctx.lineTo(w*.028, -h*.147);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = skin.trim;
-  ctx.fillRect(-w*.04, -h*.285, w*.08, h*.012);
-  ctx.fillStyle = skin.accent;
-  ctx.shadowColor = skin.accent;
-  ctx.shadowBlur = 8;
-  ctx.fillRect(-w*.004, -h*.26, w*.008, h*.035);
-  ctx.fillStyle = "rgba(255,255,255,.55)";
-  ctx.fillRect(-w*.032, -h*.292, w*.064, h*.003);
-  ctx.fillStyle = "#252e34";
-  ctx.fillRect(-w*.07, -h*.145, w*.14, h*.018);
-  ctx.fillStyle = "rgba(255,255,255,.2)";
-  for (let x = -2; x <= 2; x++) {
-    ctx.fillRect(x * w*.018 - w*.004, -h*.142, w*.008, h*.009);
+  ctx.fillStyle = "rgba(10,18,26,.42)";
+  for (let rib = 0; rib < 4; rib++) {
+    ctx.fillRect(-w*.016, -h*(.135 - rib*.015), w*.032, h*.004);
   }
-  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "#e7e8d2";
+  ctx.beginPath();
+  ctx.ellipse(w*.058, -h*.185, w*.012, h*.018, -.3, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = skin.accent;
+  ctx.beginPath();
+  ctx.arc(w*.058, -h*.185, w*.006, 0, Math.PI*2);
+  ctx.fill();
+
+  const barrelSpacing = w * .024;
+  const barrelLength = weapon.range > 15 ? .19 : .145;
+  for (let barrel = 0; barrel < weapon.barrels; barrel++) {
+    const offset = (barrel - (weapon.barrels - 1) / 2) * barrelSpacing;
+    const barrelWidth = w * (weapon.barrels > 1 ? .014 : .02);
+    const muzzleY = -h * (.3 + barrelLength);
+    const tube = ctx.createLinearGradient(offset - barrelWidth, 0, offset + barrelWidth, 0);
+    tube.addColorStop(0, "#172b3b");
+    tube.addColorStop(.28, skin.body);
+    tube.addColorStop(.58, skin.trim);
+    tube.addColorStop(1, "#20394b");
+    ctx.fillStyle = tube;
+    ctx.fillRect(offset - barrelWidth, -h*.3, barrelWidth*2, h*barrelLength);
+    ctx.fillStyle = "#f36a24";
+    ctx.fillRect(offset - barrelWidth*1.35, muzzleY, barrelWidth*2.7, h*.018);
+    ctx.fillStyle = "#ffb53d";
+    ctx.fillRect(offset - barrelWidth*1.35, muzzleY, barrelWidth*2.7, h*.004);
+    ctx.fillStyle = "#15212b";
+    ctx.beginPath();
+    ctx.ellipse(offset, muzzleY, barrelWidth*.9, h*.005, 0, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.42)";
+    ctx.fillRect(offset - barrelWidth*.48, -h*.31, barrelWidth*.25, h*barrelLength*.72);
+  }
+
+  ctx.fillStyle = "#233341";
+  ctx.beginPath();
+  ctx.moveTo(-w*.028, -h*.18);
+  ctx.lineTo(-w*.023, -h*.105);
+  ctx.lineTo(w*.023, -h*.105);
+  ctx.lineTo(w*.028, -h*.18);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#f36a24";
+  ctx.fillRect(-w*.026, -h*.184, w*.052, h*.012);
+
+  ctx.fillStyle = skin.trim;
+  ctx.beginPath();
+  ctx.moveTo(-w*.037, -h*.316);
+  ctx.lineTo(-w*.03, -h*.34);
+  ctx.lineTo(w*.03, -h*.34);
+  ctx.lineTo(w*.037, -h*.316);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#31485a";
+  ctx.fillRect(-w*.024, -h*.365, w*.048, h*.025);
+  ctx.fillStyle = skin.accent;
+  ctx.fillRect(-w*.006, -h*.359, w*.012, h*.008);
+
+  if (weapon.clip >= 30) {
+    const drum = ctx.createLinearGradient(-w*.1, 0, -w*.035, 0);
+    drum.addColorStop(0, "#1c2a36");
+    drum.addColorStop(.5, skin.body);
+    drum.addColorStop(1, skin.trim);
+    ctx.fillStyle = drum;
+    ctx.beginPath();
+    ctx.ellipse(-w*.067, -h*.12, w*.035, h*.05, -.12, 0, Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = colorWithAlpha(skin.trim, .85);
+    ctx.lineWidth = Math.max(1, w*.002);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(10,18,26,.68)";
+    for (let chamber = 0; chamber < 5; chamber++) {
+      ctx.beginPath();
+      ctx.arc(-w*.067 + Math.cos(chamber*Math.PI*2/5)*w*.021, -h*.12 + Math.sin(chamber*Math.PI*2/5)*h*.029, w*.004, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
 
   if (muzzle > 0.15) {
-    const flash = ctx.createRadialGradient(0, -h*.39, 0, 0, -h*.39, h*.09);
+    const flashY = -h * (.3 + barrelLength);
+    const flash = ctx.createRadialGradient(0, flashY, 0, 0, flashY, h*.09);
     flash.addColorStop(0, "rgba(255,255,240,.95)");
-    flash.addColorStop(.2, colorWithAlpha(skin.accent, .9));
-    flash.addColorStop(1, colorWithAlpha(skin.accent, 0));
+    flash.addColorStop(.2, "rgba(255,177,75,.9)");
+    flash.addColorStop(1, "rgba(255,177,75,0)");
     ctx.fillStyle = flash;
     ctx.beginPath();
-    ctx.arc(0, -h*.39, h*.09, 0, Math.PI*2);
+    ctx.arc(0, flashY, h*.09, 0, Math.PI*2);
     ctx.fill();
-    ctx.fillStyle = "#fff5b0";
-    ctx.shadowColor = skin.accent;
-    ctx.shadowBlur = 32;
+    ctx.fillStyle = "#fff4d2";
     ctx.beginPath();
-    ctx.moveTo(-w*.025, -h*.39);
-    ctx.lineTo(0, -h*.48);
-    ctx.lineTo(w*.025, -h*.39);
+    ctx.moveTo(-w*.025, flashY);
+    ctx.lineTo(0, flashY - h*.09);
+    ctx.lineTo(w*.025, flashY);
     ctx.closePath();
     ctx.fill();
   }
