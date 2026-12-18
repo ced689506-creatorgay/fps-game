@@ -1,10 +1,10 @@
 # NEON STRIKE
 
-A tiny, no-dependencies browser FPS built with Canvas.
+A browser FPS with a neon ray-cast arena, solo waves, and online room-based PvP.
 
 ## Play
 
-Open [the GitHub Pages site](https://ced689506-creatorgay.github.io/fps-game/) after the first deployment finishes.
+The site is published at [ced689506-creatorgay.github.io/fps-game](https://ced689506-creatorgay.github.io/fps-game/). The first Pages deployment runs from the `main` branch.
 
 ## Controls
 
@@ -14,4 +14,13 @@ Open [the GitHub Pages site](https://ced689506-creatorgay.github.io/fps-game/) a
 - **R** — reload
 - **Shift** — sprint
 
-The Pages deployment runs automatically when changes are pushed to `main`.
+## Enable online multiplayer
+
+GitHub Pages hosts the game client; multiplayer uses a separate WebSocket server.
+
+1. In Render, create a new **Blueprint** from this repository and deploy `render.yaml`.
+2. Wait for the `neon-strike-server` service to become healthy.
+3. If Render assigns a hostname other than `neon-strike-server.onrender.com`, update `window.MULTIPLAYER_SERVER_URL` in `index.html` to `wss://<your-service-hostname>/ws`, then push the change.
+4. Open the Pages site, choose **HOST MULTIPLAYER**, and share the displayed room code. Other players choose **JOIN** and enter that code.
+
+The server supports up to eight players per room. It keeps rooms in memory, so rooms close when everyone leaves or when the service restarts.

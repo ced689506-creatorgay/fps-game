@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: neon-strike-server
+    runtime: node
+    rootDir: server
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: ALLOWED_ORIGINS
+        value: https://ced689506-creatorgay.github.io

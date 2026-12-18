@@ -51,6 +51,19 @@ html, body {
   padding: 9px 12px;
   border-radius: 2px;
 }
+.leaderboard {
+  position: absolute;
+  top: 62px;
+  right: 32px;
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  text-align: right;
+  color: #d7e0e7;
+  font: 11px/1.2 Arial, sans-serif;
+}
+.leaderboard:empty { display: none; }
+.leaderboard span { text-shadow: 0 1px 5px #000; }
 
 #crosshair {
   position: absolute;
@@ -169,7 +182,7 @@ html, body {
 }
 
 .panel {
-  width: min(520px, calc(100% - 40px));
+  width: min(580px, calc(100% - 40px));
   text-align: center;
   border: 1px solid rgba(102,246,255,.18);
   background: rgba(7,12,18,.82);
@@ -196,20 +209,59 @@ h1 {
 h1 span { color: var(--pink); }
 .brief { color: #abb5bd; margin: 28px 0 24px; letter-spacing: 1px; }
 
-#startButton {
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-width: 390px;
+  margin: 0 auto;
+}
+
+.actions button {
   pointer-events: auto;
   border: 0;
   color: #071014;
   background: var(--cyan);
-  padding: 15px 28px;
-  min-width: 220px;
+  padding: 15px 14px;
   font: 800 14px/1 "Arial Narrow", sans-serif;
   letter-spacing: 2px;
   cursor: pointer;
   clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
 }
 
-#startButton:hover { background: white; }
+.actions button:hover { background: white; }
+.actions .secondary {
+  color: var(--cyan);
+  border: 1px solid rgba(102,246,255,.45);
+  background: rgba(102,246,255,.08);
+}
+.actions .secondary:hover { color: #071014; background: var(--cyan); }
+.join-row {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 10px;
+}
+.join-row input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px 14px;
+  color: white;
+  border: 1px solid rgba(102,246,255,.32);
+  background: rgba(2,7,11,.8);
+  font: 700 14px "Arial Narrow", sans-serif;
+  letter-spacing: 3px;
+  text-align: center;
+  outline: none;
+}
+.join-row input:focus { border-color: var(--cyan); }
+.connection-status {
+  grid-column: 1 / -1;
+  min-height: 15px;
+  margin: 0;
+  color: var(--amber);
+  font-size: 11px;
+  letter-spacing: 1px;
+}
 
 .controls {
   display: flex;
@@ -222,3 +274,13 @@ h1 span { color: var(--pink); }
   letter-spacing: 1px;
 }
 .controls b { color: white; margin-right: 4px; }
+
+@media (max-width: 520px) {
+  .panel { padding: 38px 22px 26px; }
+  .top-bar { left: 16px; right: 16px; top: 14px; }
+  .leaderboard { right: 16px; }
+  .bottom-bar { left: 12px; right: 12px; bottom: 14px; }
+  .stat { gap: 7px; padding-right: 12px; }
+  .stat strong { font-size: 34px; }
+  .stat .label { font-size: 9px; }
+}

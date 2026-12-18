@@ -1,0 +1,14 @@
+{
+  "name": "neon-strike-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket room server for NEON STRIKE",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "8.23.3"
+  }
+}
