@@ -685,6 +685,20 @@ function drawWorld() {
   }
   ctx.restore();
 
+  const floorGlow = ctx.createRadialGradient(w / 2, h * 1.03, 0, w / 2, h * 1.03, h * .72);
+  floorGlow.addColorStop(0, colorWithAlpha(theme.accent, .17));
+  floorGlow.addColorStop(.38, colorWithAlpha(theme.accent, .07));
+  floorGlow.addColorStop(1, colorWithAlpha(theme.accent, 0));
+  ctx.fillStyle = floorGlow;
+  ctx.fillRect(0, horizon, w, h - horizon);
+
+  const haze = ctx.createLinearGradient(0, horizon - h * .09, 0, horizon + h * .13);
+  haze.addColorStop(0, "rgba(0,0,0,0)");
+  haze.addColorStop(.5, colorWithAlpha(theme.accent, .055));
+  haze.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, horizon - h * .09, w, h * .22);
+
   zBuffer.length = 0;
   const fov = Math.PI / 3;
   const columns = Math.ceil(w / Math.max(1, devicePixelRatio));
@@ -756,7 +770,12 @@ function drawSprites() {
     ctx.fill();
 
     const spriteColor = enemy.kind === "player" ? (enemy.body || enemy.color) : (enemy.color || "#ff416c");
-    ctx.fillStyle = enemy.hit ? "#ffffff" : spriteColor;
+    const armor = ctx.createLinearGradient(-size*.24, 0, size*.24, 0);
+    armor.addColorStop(0, "rgba(0,0,0,.5)");
+    armor.addColorStop(.25, spriteColor);
+    armor.addColorStop(.55, enemy.hit ? "#ffffff" : spriteColor);
+    armor.addColorStop(1, "rgba(0,0,0,.55)");
+    ctx.fillStyle = armor;
     ctx.shadowColor = spriteColor;
     ctx.shadowBlur = enemy.hit ? 20 : 14;
     ctx.beginPath();
@@ -770,6 +789,21 @@ function drawSprites() {
     ctx.closePath();
     ctx.fill();
 
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(255,255,255,.18)";
+    ctx.beginPath();
+    ctx.moveTo(-size*.16, -size*.31);
+    ctx.lineTo(0, -size*.38);
+    ctx.lineTo(size*.16, -size*.31);
+    ctx.lineTo(size*.12, -size*.24);
+    ctx.lineTo(-size*.12, -size*.24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,.28)";
+    ctx.fillRect(-size*.19, size*.02, size*.38, size*.035);
+    ctx.fillStyle = "rgba(255,255,255,.32)";
+    ctx.fillRect(-size*.17, size*.04, size*.34, size*.012);
+
     ctx.fillStyle = "#090b0f";
     ctx.fillRect(-size*.13, -size*.28, size*.26, size*.12);
     const eyeColor = enemy.kind === "player" ? (enemy.color || "#66f6ff") : currentMap.theme.accent;
@@ -777,6 +811,10 @@ function drawSprites() {
     ctx.shadowColor = eyeColor;
     ctx.fillRect(-size*.09, -size*.245, size*.06, size*.025);
     ctx.fillRect(size*.03, -size*.245, size*.06, size*.025);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = spriteColor;
+    ctx.fillRect(-size*.3, -size*.02, size*.08, size*.12);
+    ctx.fillRect(size*.22, -size*.02, size*.08, size*.12);
     if (enemy.kind === "player") {
       ctx.shadowBlur = 0;
       ctx.fillStyle = "rgba(4,8,13,.8)";
@@ -904,9 +942,17 @@ function drawGun() {
   ctx.shadowBlur = 0;
 
   if (muzzle > 0.15) {
+    const flash = ctx.createRadialGradient(0, -h*.39, 0, 0, -h*.39, h*.09);
+    flash.addColorStop(0, "rgba(255,255,240,.95)");
+    flash.addColorStop(.2, colorWithAlpha(skin.accent, .9));
+    flash.addColorStop(1, colorWithAlpha(skin.accent, 0));
+    ctx.fillStyle = flash;
+    ctx.beginPath();
+    ctx.arc(0, -h*.39, h*.09, 0, Math.PI*2);
+    ctx.fill();
     ctx.fillStyle = "#fff5b0";
-    ctx.shadowColor = "#ffd166";
-    ctx.shadowBlur = 30;
+    ctx.shadowColor = skin.accent;
+    ctx.shadowBlur = 32;
     ctx.beginPath();
     ctx.moveTo(-w*.025, -h*.39);
     ctx.lineTo(0, -h*.48);

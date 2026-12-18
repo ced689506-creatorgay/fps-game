@@ -1,6 +1,6 @@
 # NEON STRIKE
 
-A browser FPS with a neon ray-cast arena, solo waves, and online room-based PvP. It includes 10 arenas, 10 original foam-dart blasters, and 12 cosmetic skins.
+A browser FPS with a neon ray-cast arena, solo waves, and online room-based PvP. It includes 11 arenas, 10 original foam-dart blasters, and 12 cosmetic skins.
 
 ## Play
 
