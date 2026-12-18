@@ -3,29 +3,13 @@
 const { createServer } = require("node:http");
 const { randomInt, randomUUID } = require("node:crypto");
 const { WebSocketServer, WebSocket } = require("ws");
+const { maps: MAPS, weapons: WEAPONS, skins: SKINS, defaultLoadout } = require("../game-data");
 
 const PORT = Number(process.env.PORT) || 10000;
 const MAX_PLAYERS = 8;
 const ROOM_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const MAP = [
-  "1111111111111111",
-  "1000000000000001",
-  "1011110111110101",
-  "1000010000010001",
-  "1111011111011101",
-  "1001000001000001",
-  "1011011101111101",
-  "1000010000000001",
-  "1011110110111101",
-  "1000000100001001",
-  "1011101111101001",
-  "1000100000001001",
-  "1110111111101001",
-  "1000000000100001",
-  "1011111110101101",
-  "1111111111111111"
-];
-const COLORS = ["#66f6ff", "#ffd166", "#a78bfa", "#72f1b8", "#ff8c42", "#f472b6", "#a3e635", "#fb7185"];
+const weaponById = new Map(WEAPONS.map((weapon) => [weapon.id, weapon]));
+const skinById = new Map(SKINS.map((skin) => [skin.id, skin]));
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || [
   "https://ced689506-creatorgay.github.io",
   "http://localhost:4173",
@@ -33,10 +17,10 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || [
 ].join(",")).split(",").map((origin) => origin.trim()).filter(Boolean);
 const rooms = new Map();
 
-function isWall(x, y) {
+function isWall(grid, x, y) {
   const column = Math.floor(x);
   const row = Math.floor(y);
-  return row < 0 || row >= MAP.length || column < 0 || column >= MAP[0].length || MAP[row][column] !== "0";
+  return row < 0 || row >= grid.length || column < 0 || column >= grid[0].length || grid[row][column] !== "0";
 }
 
 function makeRoomCode() {
@@ -51,7 +35,7 @@ function findSpawn(room) {
   for (let attempt = 0; attempt < 100; attempt++) {
     const x = 1.2 + Math.random() * 13.6;
     const y = 1.2 + Math.random() * 13.6;
-    if (isWall(x, y)) continue;
+    if (isWall(room.map.grid, x, y)) continue;
     if ([...room.players.values()].every((player) => Math.hypot(player.x - x, player.y - y) > 1.5)) {
       return { x, y };
     }
@@ -60,9 +44,24 @@ function findSpawn(room) {
 }
 
 function getPlayers(room) {
-  return [...room.players.values()].map(({ id, name, x, y, angle, health, score, color }) => ({
-    id, name, x, y, angle, health, score, color
-  }));
+  return [...room.players.values()].map((player) => {
+    const skin = skinById.get(player.skinId) || SKINS[0];
+    return {
+      id: player.id,
+      name: player.name,
+      x: player.x,
+      y: player.y,
+      angle: player.angle,
+      health: player.health,
+      score: player.score,
+      weapons: player.weapons,
+      activeSlot: player.activeSlot,
+      skinId: player.skinId,
+      body: skin.body,
+      trim: skin.trim,
+      color: skin.accent
+    };
+  });
 }
 
 function broadcast(room) {
@@ -79,19 +78,19 @@ function sendError(socket, message) {
   socket.close(1008, "Invalid room request");
 }
 
-function canSeeTarget(shooter, target) {
+function canSeeTarget(room, shooter, target, rayAngle, maxRange) {
   const dx = target.x - shooter.x;
   const dy = target.y - shooter.y;
   const distance = Math.hypot(dx, dy);
-  if (distance > 16 || distance < 0.2) return false;
-  let relative = Math.atan2(dy, dx) - shooter.angle;
+  if (distance > maxRange || distance < 0.2) return false;
+  let relative = Math.atan2(dy, dx) - rayAngle;
   relative = Math.atan2(Math.sin(relative), Math.cos(relative));
-  if (Math.abs(relative) > 0.055 + 0.14 / distance) return false;
+  if (Math.abs(relative) > 0.035 + 0.14 / distance) return false;
 
   const steps = Math.ceil(distance / 0.05);
   for (let i = 1; i < steps; i++) {
     const ratio = i / steps;
-    if (isWall(shooter.x + dx * ratio, shooter.y + dy * ratio)) return false;
+    if (isWall(room.map.grid, shooter.x + dx * ratio, shooter.y + dy * ratio)) return false;
   }
   return true;
 }
@@ -119,7 +118,7 @@ function handleMessage(room, player, raw) {
   if (message.type === "move") {
     const { x, y, angle } = message;
     if (![x, y, angle].every(Number.isFinite) || player.health <= 0) return;
-    if (x < 1 || x > 15 || y < 1 || y > 15 || isWall(x, y)) return;
+    if (x < 1 || x > 15 || y < 1 || y > 15 || isWall(room.map.grid, x, y)) return;
     const now = Date.now();
     const elapsed = Math.min(0.25, Math.max(0, (now - player.lastMove) / 1000));
     const distance = Math.hypot(x - player.x, y - player.y);
@@ -127,6 +126,12 @@ function handleMessage(room, player, raw) {
     player.x = x;
     player.y = y;
     player.angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+    if (Array.isArray(message.weapons) && message.weapons.length === 2 &&
+        message.weapons.every((id) => weaponById.has(id)) && message.weapons[0] !== message.weapons[1]) {
+      player.weapons = message.weapons;
+    }
+    if (message.activeSlot === 0 || message.activeSlot === 1) player.activeSlot = message.activeSlot;
+    if (skinById.has(message.skinId)) player.skinId = message.skinId;
     player.lastMove = now;
     broadcast(room);
     return;
@@ -134,14 +139,21 @@ function handleMessage(room, player, raw) {
 
   if (message.type === "shoot") {
     const now = Date.now();
-    if (player.health <= 0 || now - player.lastShot < 160) return;
+    const weapon = weaponById.get(message.weaponId);
+    if (!weapon || !player.weapons.includes(weapon.id) || player.health <= 0 ||
+        player.weapons[player.activeSlot] !== weapon.id || now - player.lastShot < weapon.fireRate * 1000) return;
     player.lastShot = now;
-    const target = [...room.players.values()]
-      .filter((other) => other.id !== player.id && other.health > 0 && canSeeTarget(player, other))
-      .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
-    if (target) {
-      target.health = Math.max(0, target.health - 34);
-      if (target.health === 0) {
+    const eliminated = new Set();
+    for (let pellet = 0; pellet < weapon.pellets; pellet++) {
+      const rayAngle = player.angle + (Math.random() - 0.5) * weapon.spread;
+      const target = [...room.players.values()]
+        .filter((other) => other.id !== player.id && other.health > 0 &&
+          canSeeTarget(room, player, other, rayAngle, weapon.range))
+        .sort((a, b) => Math.hypot(a.x - player.x, a.y - player.y) - Math.hypot(b.x - player.x, b.y - player.y))[0];
+      if (!target) continue;
+      target.health = Math.max(0, target.health - weapon.damage);
+      if (target.health === 0 && !eliminated.has(target.id)) {
+        eliminated.add(target.id);
         player.score++;
         setTimeout(() => respawn(room, target), 1800);
       }
@@ -190,6 +202,12 @@ server.on("upgrade", (request, socket, head) => {
 webSockets.on("connection", (socket, _request, url) => {
   const create = url.searchParams.get("create") === "1";
   let code = create ? makeRoomCode() : (url.searchParams.get("room") || "").toUpperCase();
+  const requestedMap = MAPS.find((map) => map.id === url.searchParams.get("map")) || MAPS[0];
+  const requestedWeapons = (url.searchParams.get("weapons") || "").split(",");
+  const loadout = requestedWeapons.length === 2 &&
+    requestedWeapons.every((id) => weaponById.has(id)) &&
+    requestedWeapons[0] !== requestedWeapons[1] ? requestedWeapons : defaultLoadout;
+  const skinId = skinById.has(url.searchParams.get("skin")) ? url.searchParams.get("skin") : SKINS[0].id;
   if (!/^[A-Z0-9]{6}$/.test(code)) {
     sendError(socket, "ROOM CODE MUST BE 6 CHARACTERS");
     return;
@@ -197,7 +215,7 @@ webSockets.on("connection", (socket, _request, url) => {
 
   let room = rooms.get(code);
   if (!room && create) {
-    room = { code, players: new Map() };
+    room = { code, map: requestedMap, players: new Map() };
     rooms.set(code, room);
   }
   if (!room) {
@@ -219,12 +237,14 @@ webSockets.on("connection", (socket, _request, url) => {
     angle: Math.random() * Math.PI * 2,
     health: 100,
     score: 0,
-    color: COLORS[room.players.size % COLORS.length],
+    weapons: loadout,
+    activeSlot: 0,
+    skinId,
     lastMove: Date.now(),
     lastShot: 0
   };
   room.players.set(id, player);
-  socket.send(JSON.stringify({ type: "welcome", playerId: id, room: code, players: getPlayers(room) }));
+  socket.send(JSON.stringify({ type: "welcome", playerId: id, room: code, mapId: room.map.id, players: getPlayers(room) }));
   broadcast(room);
 
   socket.on("message", (raw) => handleMessage(room, player, raw));

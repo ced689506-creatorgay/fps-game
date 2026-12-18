@@ -134,9 +134,39 @@ html, body {
   padding: 8px 12px 8px 28px;
   text-align: right;
 }
-
+.weapon-rack {
+  display: flex;
+  gap: 8px;
+  align-self: flex-end;
+}
+.weapon-slot {
+  min-width: 128px;
+  padding: 7px 10px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(5,12,18,.72);
+  color: #aeb8c1;
+  font: 10px/1.35 Arial, sans-serif;
+}
+.weapon-slot.active {
+  border-color: var(--cyan);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cyan), transparent 78%);
+  color: white;
+}
+.weapon-slot b {
+  display: block;
+  color: var(--cyan);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.weapon-slot strong { font-size: 11px; }
 .ammo strong { color: var(--pink); }
 .ammo small { color: #aeb8c1; font-size: 16px; }
+.weapon-name {
+  color: var(--cyan);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  max-width: 120px;
+}
 
 .message {
   position: absolute;
@@ -182,7 +212,9 @@ html, body {
 }
 
 .panel {
-  width: min(580px, calc(100% - 40px));
+  width: min(680px, calc(100% - 32px));
+  max-height: 96vh;
+  overflow-y: auto;
   text-align: center;
   border: 1px solid rgba(102,246,255,.18);
   background: rgba(7,12,18,.82);
@@ -208,6 +240,34 @@ h1 {
 
 h1 span { color: var(--pink); }
 .brief { color: #abb5bd; margin: 28px 0 24px; letter-spacing: 1px; }
+
+.loadout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  max-width: 470px;
+  margin: 0 auto 16px;
+  text-align: left;
+}
+.loadout label {
+  display: grid;
+  gap: 5px;
+  color: #8e9ba5;
+  font: 700 9px/1.2 Arial, sans-serif;
+  letter-spacing: 1.3px;
+}
+.loadout select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 24px 10px 10px;
+  color: #e9faff;
+  border: 1px solid rgba(102,246,255,.25);
+  border-radius: 0;
+  background: #0a1118;
+  font: 700 11px Arial, sans-serif;
+  letter-spacing: .3px;
+}
+.loadout select:focus { outline: 1px solid var(--cyan); }
 
 .actions {
   display: grid;
@@ -276,11 +336,17 @@ h1 span { color: var(--pink); }
 .controls b { color: white; margin-right: 4px; }
 
 @media (max-width: 520px) {
-  .panel { padding: 38px 22px 26px; }
+  .panel { padding: 30px 16px 22px; }
   .top-bar { left: 16px; right: 16px; top: 14px; }
   .leaderboard { right: 16px; }
   .bottom-bar { left: 12px; right: 12px; bottom: 14px; }
   .stat { gap: 7px; padding-right: 12px; }
   .stat strong { font-size: 34px; }
   .stat .label { font-size: 9px; }
+  .loadout { gap: 7px; }
+  .loadout select { padding: 9px 5px; font-size: 10px; }
+  .controls { gap: 9px; margin-top: 18px; font-size: 9px; }
+  .weapon-name { max-width: 80px; font-size: 9px; }
+  .weapon-rack { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); }
+  .weapon-slot { min-width: 106px; padding: 5px 7px; font-size: 9px; }
 }

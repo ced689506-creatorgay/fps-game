@@ -25,8 +25,9 @@
           <span class="label">HEALTH</span>
           <strong id="health">100</strong>
         </div>
+        <div id="weaponRack" class="weapon-rack"></div>
         <div class="stat ammo">
-          <span class="label">AMMO</span>
+          <span id="weaponName" class="weapon-name">DART ACE</span>
           <strong><span id="ammo">12</span><small>/ <span id="reserve">72</span></small></strong>
         </div>
       </div>
@@ -38,7 +39,13 @@
       <div class="panel">
         <p class="eyebrow">COMBAT SIMULATION // 01</p>
         <h1>NEON<br /><span>STRIKE</span></h1>
-        <p class="brief">Clear the facility. Survive the swarm.</p>
+        <p class="brief">Choose your blasters, skin, and arena.</p>
+        <div class="loadout">
+          <label>PRIMARY BLASTER<select id="primaryWeapon" aria-label="Primary blaster"></select></label>
+          <label>SECOND BLASTER<select id="secondaryWeapon" aria-label="Second blaster"></select></label>
+          <label>BLASTER SKIN<select id="skinSelect" aria-label="Blaster skin"></select></label>
+          <label>ARENA<select id="mapSelect" aria-label="Arena map"></select></label>
+        </div>
         <div class="actions">
           <button id="soloButton">PLAY SOLO</button>
           <button id="hostButton" class="secondary">HOST MULTIPLAYER</button>
@@ -50,7 +57,8 @@
         </div>
         <div class="controls">
           <span><b>WASD</b> MOVE</span>
-          <span><b>MOUSE</b> AIM</span>
+          <span><b>MOUSE</b> AIM / FIRE</span>
+          <span><b>1 / 2</b> SWAP BLASTER</span>
           <span><b>R</b> RELOAD</span>
           <span><b>SHIFT</b> SPRINT</span>
         </div>
@@ -60,6 +68,7 @@
     <script>
       window.MULTIPLAYER_SERVER_URL = "wss://neon-strike-server.onrender.com/ws";
     </script>
+    <script src="game-data.js"></script>
     <script src="game.js"></script>
   </body>
 </html>
