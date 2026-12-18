@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NEON STRIKE</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div class="top-bar">
+        <div class="brand">NEON // STRIKE</div>
+        <div id="wave" class="wave">WAVE 1</div>
+      </div>
+
+      <div id="crosshair"><span></span><span></span></div>
+      <div id="damage"></div>
+
+      <div class="bottom-bar">
+        <div class="stat health">
+          <span class="label">HEALTH</span>
+          <strong id="health">100</strong>
+        </div>
+        <div class="stat ammo">
+          <span class="label">AMMO</span>
+          <strong><span id="ammo">12</span><small>/ <span id="reserve">72</span></small></strong>
+        </div>
+      </div>
+
+      <div id="message" class="message">CLICK TO DEPLOY</div>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="panel">
+        <p class="eyebrow">COMBAT SIMULATION // 01</p>
+        <h1>NEON<br /><span>STRIKE</span></h1>
+        <p class="brief">Clear the facility. Survive the swarm.</p>
+        <button id="startButton">ENTER ARENA</button>
+        <div class="controls">
+          <span><b>WASD</b> MOVE</span>
+          <span><b>MOUSE</b> AIM</span>
+          <span><b>R</b> RELOAD</span>
+          <span><b>SHIFT</b> SPRINT</span>
+        </div>
+      </div>
+    </div>
+
+    <script src="game.js"></script>
+  </body>
+</html>
